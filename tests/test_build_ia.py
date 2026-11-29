@@ -138,6 +138,19 @@ class TestVocabularyTags:
         (tmp_path / "ia.md").write_text(self.TABLE + "| `translate` | a |\n")
         assert build_ia.load_action_tags(tmp_path / "ia.md") == ("translate",)
 
+    def test_the_custom_tag_example_adds_its_row_to_the_shipped_tags(self, tmp_path):
+        # docs/examples/custom-action-tag.md tells adopters to paste its table
+        # into ia.md; keep that table parsing as the one tag it promises
+        repo = Path(__file__).resolve().parent.parent
+        doc = (repo / "docs" / "examples" / "custom-action-tag.md").read_text()
+        assert build_ia.vocabulary_tags(doc) == ("translate",)
+        shipped = (repo / "architecture" / "ia.example.md").read_text()
+        (tmp_path / "ia.md").write_text(shipped + "\n" + doc)
+        assert build_ia.load_action_tags(tmp_path / "ia.md") == (
+            *build_ia.BUILTIN_ACTION_TAGS,
+            "translate",
+        )
+
 
 class TestWorkflowFor:
     def test_outstanding(self):

@@ -74,6 +74,12 @@ on `main`.
 
 ### Added
 
+- `docs/examples/custom-action-tag.md` walks an adopter through adding an
+  action tag of their own (`translate`): the `ia.md` row, a tagged annotation,
+  and the action file the next poll writes, made by the watcher's own
+  `write_action_file` on a fictional page. A test keeps the example's table
+  parsing as exactly that one tag on top of the 17 shipped ones.
+
 - `doctor.py --live` makes one real call through the watcher's own
   `call_sonnet` path and fails when it is not answered. `claude auth status`
   reads only the login stored on the machine, so it cannot tell whether the API

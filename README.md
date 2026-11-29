@@ -119,6 +119,8 @@ instructions change. A tag must be a plain slug (letters, digits, `-` or `_`).
 `doctor.py` names any row the watcher cannot use. The two status tags are
 fixed in code (`STATUS_TAGS` in `scripts/build_ia.py`). An `ia.md` with no
 Directive table falls back to the 17 tags above (`BUILTIN_ACTION_TAGS`).
+[`custom-action-tag.md`](docs/examples/custom-action-tag.md) walks through
+adding `translate`, from the row to the file the next poll writes.
 
 Untagged annotations are still classified into the IA with a one-sentence
 "role" statement.
