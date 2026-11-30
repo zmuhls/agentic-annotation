@@ -29,6 +29,30 @@ the cursor only to the millisecond, so each search re-reads the cursor's own
 millisecond and `data/seen.json` skips what is already classified; a run cut
 short anywhere resumes without losing an annotation.
 
+### One poll, in order
+
+A poll is `main`, which takes the lock, and then `poll_once`, which reads top
+to bottom in the order below. Each row is also a place a run can end. The last
+column is the status that run leaves in `data/health.json`, which is what
+`doctor.py` reports.
+
+| Step | In `scripts/poll.py` | A run that ends here records |
+|---|---|---|
+| Take the lock. If the previous poll is still going, exit without a word. | `main` | nothing |
+| Trim both logs. Read `data/cursor.json`, or start from `since` when there is none, and read `data/seen.json`. | `trim_log`, `start_cursor` | |
+| Ask `/api/profile` whose token this is. If the answer is nobody, hold without searching. | `token_owner` | `token` |
+| Search for every annotation updated since the cursor. | `fetch_new` | `api-unreachable` or `api-error`, from this call or the one before |
+| Drop what `seen.json` already has. Most polls end here, with nothing new. | `poll_once` | `ok` |
+| Check the day's spend against `max_daily_usd`, then cut the batch to `max_per_run`. | `spent_today`, `cap_batch` | `budget` |
+| Place each annotation by the rules, then ask Sonnet to refine the placement (skipped under `"model": "rules"`). A failure on one annotation keeps its rule placement. A CLI that cannot answer at all stops the loop and holds the rest. | `process`, `classify`, `call_sonnet` | `auth` or `no-cli` |
+| Write the annotation's `map.jsonl` record and one file per action tag, then mark it seen and move the cursor to it. | `upsert_map`, `write_action_file` | |
+| Rewrite `overview.md` and stamp the heartbeat. | `write_overview`, `record_health` | `ok`, or `budget` when the ceiling cut the loop short |
+
+Two more statuses can come from any step: `interrupted` when the scheduler
+stops a run with `SIGTERM`, and `error` for an exception nothing caught.
+`--dry-run` walks the same steps but prints each record instead of writing it,
+and leaves the cursor, `seen.json`, and the heartbeat alone.
+
 ## Layout
 
 | Path | Purpose |

@@ -74,6 +74,14 @@ on `main`.
 
 ### Added
 
+- The README walks through one poll in order, under "One poll, in order". A
+  table gives each step, the `poll.py` functions that carry it out, and the
+  heartbeat status a run that ends there records. The older diagram showed
+  where a poll's output goes and left out the token check, the spend checks,
+  and the heartbeat. `tests/test_readme.py` checks that every function the
+  table names is in `poll.py`, and that the table's statuses are the ones the
+  code stamps, none missing and none extra.
+
 - `docs/examples/custom-action-tag.md` walks an adopter through adding an
   action tag of their own (`translate`): the `ia.md` row, a tagged annotation,
   and the action file the next poll writes, made by the watcher's own
