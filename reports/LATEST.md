@@ -9,7 +9,7 @@
 **Next candidates:**
 - **ACTION (human):** make a new token at hypothes.is/account/developer and put it in `config.json` as `api_token`. The next poll resumes from the held 10-16 cursor.
 - **ACTION (human):** confirm the CLI login with `python3 scripts/doctor.py --live` (one billed call). Re-sign with `claude setup-token` or `claude` if it fails.
-- **ACTION (human):** run `~/.local/bin/gh auth setup-git`. The github.com credential helper still names a `/usr/local/bin/gh` that does not exist, so pushes need a one-off `-c` override.
+- **ACTION (human):** pushes from this checkout now fail two ways. The github.com credential helper still names a `/usr/local/bin/gh` that does not exist (`~/.local/bin/gh auth setup-git` fixes that). And the active `gh` account is no longer the repo owner's, so today's push was refused (403) until it was retried with a one-off `-c` helper that asks `gh auth token --user` for the owner account. Either switch the active account back with `gh auth switch`, or keep the override.
 - ROBUSTNESS: an opt-in `on_hold_cmd` in `config.json`, run once when a credential hold passes a day (a desktop notification, a mail). The heartbeat and `doctor.py` only help someone who looks, and this hold has gone 27 days unseen. It needs the owner's say, since it runs a command from config.
 - ROBUSTNESS: once the token is back, rewind the cursor for one live `--dry-run` classification, ideally on an annotation with an action tag, to check the full path after six weeks idle.
 - PRO-GRADE: one configurable home for `data/` and `config.json` in `appconfig.py`, then a `[project]` table with `requires-python` and console entry points. Leave this for a run where the watcher can be checked end to end.
