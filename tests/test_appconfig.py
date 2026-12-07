@@ -1,8 +1,10 @@
 """Tests for the config helpers poll.py and doctor.py share."""
 
+import inspect
 import json
 import os
 import sys
+import typing
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
@@ -58,6 +60,28 @@ class TestConfigCredential:
         assert appconfig.config_credential({"claude_env": {"CLAUDE_CODE_USE_BEDROCK": "1"}}) is None
         assert appconfig.config_credential({"claude_env": {"CLAUDE_CODE_OAUTH_TOKEN": ""}}) is None
         assert appconfig.config_credential({"claude_env": "not an object"}) is None
+
+
+class TestTypeHints:
+    """Every script imports these helpers, so their signatures say what they take and return."""
+
+    FUNCTIONS = [
+        fn
+        for _, fn in inspect.getmembers(appconfig, inspect.isfunction)
+        if fn.__module__ == appconfig.__name__
+    ]
+
+    def test_every_function_annotates_each_parameter_and_its_return(self):
+        # get_type_hints evaluates the annotations, so one that does not resolve
+        # on this interpreter (3.9 is the floor, and CI runs it) raises here
+        assert self.FUNCTIONS
+        missing = {}
+        for fn in self.FUNCTIONS:
+            hints = typing.get_type_hints(fn)
+            unhinted = {*inspect.signature(fn).parameters, "return"} - set(hints)
+            if unhinted:
+                missing[fn.__name__] = sorted(unhinted)
+        assert missing == {}
 
 
 class TestIaSource:

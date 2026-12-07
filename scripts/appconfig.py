@@ -13,6 +13,7 @@ import json
 import os
 import shutil
 from pathlib import Path
+from typing import Any, Optional
 
 ROOT = Path(__file__).resolve().parent.parent
 # Where Claude Code's native installer puts the CLI. launchd starts jobs with a
@@ -23,7 +24,7 @@ DEFAULT_CLAUDE_BIN = Path.home() / ".local" / "bin" / "claude"
 CREDENTIAL_VARS = ("CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
 
 
-def load_json_with_example(name):
+def load_json_with_example(name: str) -> dict[str, Any]:
     """Read `<name>.json`, else the committed `<name>.example.json`, else {}."""
     for candidate in (f"{name}.json", f"{name}.example.json"):
         path = ROOT / candidate
@@ -32,15 +33,15 @@ def load_json_with_example(name):
     return {}
 
 
-def load_config():
+def load_config() -> dict[str, Any]:
     return load_json_with_example("config")
 
 
-def load_routing():
+def load_routing() -> dict[str, Any]:
     return load_json_with_example("routing")
 
 
-def ia_source(path):
+def ia_source(path: Path) -> Path:
     """The taxonomy file to read: `path` (architecture/ia.md) when it exists,
     else the committed `ia.example.md` beside it.
 
@@ -50,14 +51,14 @@ def ia_source(path):
     return path if path.exists() else path.with_name("ia.example.md")
 
 
-def claude_bin(config):
+def claude_bin(config: dict[str, Any]) -> str:
     """The claude CLI the watcher runs: `claude_bin` from config, else PATH,
     else the installer's default. One answer for poll.py and doctor.py, so the
     health check never fails a binary the watcher would find."""
     return config.get("claude_bin") or shutil.which("claude") or str(DEFAULT_CLAUDE_BIN)
 
 
-def claude_env(config):
+def claude_env(config: dict[str, Any]) -> dict[str, str]:
     """The environment the claude CLI runs in: this process's, plus the
     `claude_env` object from config.json.
 
@@ -78,7 +79,7 @@ def claude_env(config):
     return env
 
 
-def config_credential(config):
+def config_credential(config: dict[str, Any]) -> Optional[str]:
     """The credential variable `claude_env` sets, or None. When there is one, a
     refused login is that credential's fault, and signing in again fixes nothing."""
     extra = config.get("claude_env")

@@ -74,6 +74,14 @@ on `main`.
 
 ### Added
 
+- `scripts/appconfig.py`, the config helpers every other script imports, now
+  has type hints on all seven functions. A test resolves them with
+  `typing.get_type_hints` and fails when a function there lacks a hint on a
+  parameter or its return, so a new helper cannot arrive untyped. The hints
+  are written for the Python 3.9 floor (`Optional[str]`, built-in `dict[...]`)
+  and no type checker runs yet, so they are checked for presence and for
+  resolving, not for correctness. The other scripts are still unhinted.
+
 - The README walks through one poll in order, under "One poll, in order". A
   table gives each step, the `poll.py` functions that carry it out, and the
   heartbeat status a run that ends there records. The older diagram showed
