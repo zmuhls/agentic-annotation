@@ -27,7 +27,7 @@ OUT = ROOT / "data" / "annotations.jsonl"
 EPOCH = "1970-01-01T00:00:00.000000+00:00"
 
 
-def main():
+def main() -> None:
     require_token(poll.CONFIG)
     if not poll.CONFIG.get("user"):
         sys.exit("no user in config.json — set it to acct:<you>@hypothes.is")

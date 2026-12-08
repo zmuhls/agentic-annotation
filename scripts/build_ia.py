@@ -13,6 +13,7 @@ import sys
 import urllib.parse
 from collections import Counter
 from pathlib import Path
+from typing import Any, Optional
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -63,12 +64,13 @@ STATUS_TAGS = ("outstanding", "resolved")
 TAG_PATTERN = re.compile(r"[a-z0-9][a-z0-9_-]*")
 
 
-def directive_cells(text):
+def directive_cells(text: str) -> list[str]:
     """The first-column cell (backticks optional) of each row in every table
     whose second column is headed `Directive`, which is how ia.md's Action
     vocabulary lists its tags. The Status table is headed `Meaning`, so its
     tags are not read."""
-    cells, in_table = [], False
+    cells: list[str] = []
+    in_table = False
     for line in text.splitlines():
         stripped = line.strip()
         if not stripped.startswith("|"):
@@ -84,10 +86,10 @@ def directive_cells(text):
     return cells
 
 
-def vocabulary_tags(text):
+def vocabulary_tags(text: str) -> tuple[str, ...]:
     """The action tags an ia.md defines, in file order: each Directive-table
     cell that is a plain slug and not a status tag, counted once."""
-    tags = []
+    tags: list[str] = []
     for cell in directive_cells(text):
         tag = cell.lower()
         if TAG_PATTERN.fullmatch(tag) and tag not in STATUS_TAGS and tag not in tags:
@@ -95,7 +97,7 @@ def vocabulary_tags(text):
     return tuple(tags)
 
 
-def load_action_tags(ia_file=IA_FILE):
+def load_action_tags(ia_file: Path = IA_FILE) -> tuple[str, ...]:
     """The action tags of the taxonomy the classifier reads (ia.md, else the
     example), so a row added there writes files. When it defines none, the
     built-in set applies and doctor.py warns."""
@@ -107,7 +109,7 @@ def load_action_tags(ia_file=IA_FILE):
 ACTION_TAGS = load_action_tags()
 
 
-def workflow_for(tags):
+def workflow_for(tags: list[str]) -> Optional[str]:
     lower = [t.lower() for t in tags]
     for w in STATUS_TAGS:
         if w in lower:
@@ -115,17 +117,17 @@ def workflow_for(tags):
     return None
 
 
-def actions_for(tags):
+def actions_for(tags: list[str]) -> list[str]:
     lower = [t.lower() for t in tags]
     return [a for a in ACTION_TAGS if a in lower]
 
 
-def group_name_for(ann):
+def group_name_for(ann: dict[str, Any]) -> str:
     group = ann.get("group", "")
     return GROUP_NAMES.get(group, group)
 
 
-def node_for(ann):
+def node_for(ann: dict[str, Any]) -> str:
     """Rule-based prior for an annotation's node; Sonnet may override it.
 
     First match wins, table by table (see routing.example.json for the schema).
@@ -152,7 +154,7 @@ def node_for(ann):
     return DEFAULT_NODE
 
 
-def title_of(ann):
+def title_of(ann: dict[str, Any]) -> str:
     # The API returns `document` as an empty list for annotations caught mid-
     # creation (before metadata populates), so coerce anything non-dict away.
     doc = ann.get("document")
@@ -160,7 +162,7 @@ def title_of(ann):
     return (doc.get("title") or [""])[0]
 
 
-def quote_of(ann):
+def quote_of(ann: dict[str, Any]) -> str:
     for target in ann.get("target", []) or []:
         if not isinstance(target, dict):
             continue
@@ -170,7 +172,7 @@ def quote_of(ann):
     return ""
 
 
-def record_for(ann):
+def record_for(ann: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": ann["id"],
         "node": node_for(ann),
@@ -189,7 +191,7 @@ def record_for(ann):
     }
 
 
-def write_overview(records):
+def write_overview(records: list[dict[str, Any]]) -> None:
     counts = Counter(r["node"] for r in records)
     workflows = Counter(r["workflow"] for r in records if r["workflow"])
     lines = [
@@ -214,7 +216,7 @@ def write_overview(records):
     (ROOT / "architecture" / "overview.md").write_text("\n".join(lines))
 
 
-def main():
+def main() -> None:
     rows = [json.loads(line) for line in (ROOT / "data" / "annotations.jsonl").open()]
     records = [record_for(r) for r in rows]
     out = ROOT / "architecture" / "map.jsonl"

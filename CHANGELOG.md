@@ -80,7 +80,11 @@ on `main`.
   parameter or its return, so a new helper cannot arrive untyped. The hints
   are written for the Python 3.9 floor (`Optional[str]`, built-in `dict[...]`)
   and no type checker runs yet, so they are checked for presence and for
-  resolving, not for correctness. The other scripts are still unhinted.
+  resolving, not for correctness.
+
+- `scripts/build_ia.py` and `scripts/fetch_annotations.py` are type hinted
+  the same way. The check now lives in `tests/test_type_hints.py`, which
+  lists the hinted scripts; the rest are still unhinted.
 
 - The README walks through one poll in order, under "One poll, in order". A
   table gives each step, the `poll.py` functions that carry it out, and the
