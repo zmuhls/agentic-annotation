@@ -30,8 +30,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections import Counter
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any, Callable, Optional
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -51,7 +53,7 @@ DOMAIN_CHILDREN = 3
 TOKEN_REMEDY = "make a new token at hypothes.is/account/developer"
 
 
-def require_token(config):
+def require_token(config: dict[str, Any]) -> str:
     """The configured API token, or exit before any call if it is still a placeholder."""
     token = config.get("api_token", "")
     if not token or token.startswith("YOUR-"):
@@ -59,7 +61,7 @@ def require_token(config):
     return token
 
 
-def require_recognized(token):
+def require_recognized(token: str) -> None:
     """Exit unless the API knows whose `token` this is.
 
     /api/profile/groups and /api/search never say: a token the API does not
@@ -86,11 +88,11 @@ class ApiReplyError(OSError):
     drop it usually is.
     """
 
-    def __init__(self, endpoint, problem):
+    def __init__(self, endpoint: str, problem: str) -> None:
         super().__init__(f"{endpoint}: {problem}")
 
 
-def _objects(value):
+def _objects(value: Any) -> bool:
     return isinstance(value, list) and all(isinstance(v, dict) for v in value)
 
 
@@ -99,7 +101,7 @@ def _objects(value):
 # shape is a proxy's or a portal's, not the api's: a bare "OK" or a list
 # crashed at the first `.get`, an object with no `userid` read as a dead
 # token, and a search with no `rows` read as a quiet poll with nothing new.
-REPLY_SHAPES = {
+REPLY_SHAPES: dict[str, tuple[str, Callable[[Any], bool]]] = {
     "profile": ("object with a userid", lambda r: isinstance(r, dict) and "userid" in r),
     "profile/groups": ("list of groups", _objects),
     "search": (
@@ -109,7 +111,7 @@ REPLY_SHAPES = {
 }
 
 
-def get(path, token, **params):
+def get(path: str, token: str, **params: Any) -> Any:
     url = f"{API}/{path}"
     if params:
         url += "?" + urllib.parse.urlencode(params)
@@ -137,7 +139,7 @@ def get(path, token, **params):
     return reply
 
 
-def api_reason(err):
+def api_reason(err: urllib.error.HTTPError) -> str:
     """`err`'s status, plus the reason the api put in the error body.
 
     A bare "400 Bad Request" says nothing about which value the api refused,
@@ -155,7 +157,7 @@ def api_reason(err):
 
 
 @contextmanager
-def api_or_exit(untouched):
+def api_or_exit(untouched: str) -> Iterator[None]:
     """Turn a failed API call into one line that says what was left alone.
 
     A dropped DNS lookup or a 5xx otherwise ends the script in a urllib
@@ -171,23 +173,23 @@ def api_or_exit(untouched):
         sys.exit(f"hypothesis api unreachable ({e}); {untouched}")
 
 
-def recent_annotations(token, user):
+def recent_annotations(token: str, user: str) -> list[dict[str, Any]]:
     """The adopter's most recent annotations, enough to rank where they annotate."""
     return get("search", token, user=user, sort="updated", order="desc", limit=SAMPLE_LIMIT).get(
         "rows", []
     )
 
 
-def slugify(text, fallback="group"):
+def slugify(text: Optional[str], fallback: str = "group") -> str:
     slug = re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")
     return slug[:40].strip("-") or fallback
 
 
-def domain_of(ann):
+def domain_of(ann: dict[str, Any]) -> str:
     return urllib.parse.urlparse(ann.get("uri", "")).netloc.lower().removeprefix("www.")
 
 
-def domains_by_group(annotations):
+def domains_by_group(annotations: list[dict[str, Any]]) -> dict[str, Counter]:
     """{group id: Counter(domain)} over the sampled annotations."""
     counts = {}
     for ann in annotations:
@@ -198,7 +200,7 @@ def domains_by_group(annotations):
     return counts
 
 
-def _unique(slug, taken):
+def _unique(slug: str, taken: set[str]) -> str:
     candidate, n = slug, 2
     while candidate in taken:
         candidate, n = f"{slug}-{n}", n + 1
@@ -206,7 +208,7 @@ def _unique(slug, taken):
     return candidate
 
 
-def busy_domains(seen, parent):
+def busy_domains(seen: Counter, parent: str) -> list[tuple[str, int, str]]:
     """[(domain, hits, node id)] for the domains that earn a child of `parent`."""
     children = []
     for domain, hits in seen.most_common(DOMAIN_CHILDREN):
@@ -216,7 +218,7 @@ def busy_domains(seen, parent):
     return children
 
 
-def plan(groups, counts):
+def plan(groups: list[dict[str, Any]], counts: dict[str, Counter]) -> list[dict[str, Any]]:
     """The drafted group nodes as data, before they are rendered as markdown.
 
     One entry per group, the public layer excluded (it becomes `reading`).
@@ -243,7 +245,7 @@ def plan(groups, counts):
     return entries
 
 
-def nodes_section(groups, counts):
+def nodes_section(groups: list[dict[str, Any]], counts: dict[str, Counter]) -> str:
     """The one section of ia.md that is nobody else's to write."""
     lines = [NODES_HEADING, ""]
     for entry in plan(groups, counts):
@@ -271,7 +273,7 @@ def nodes_section(groups, counts):
     return "\n".join(lines)
 
 
-def nodes_of(text):
+def nodes_of(text: str) -> str:
     """The nodes section of an ia.md, or '' if it has none.
 
     Only this section defines nodes; the shared tail has headings and
@@ -281,7 +283,7 @@ def nodes_of(text):
     return rest.split(SHARED_TAIL_HEADING, 1)[0] if sep else ""
 
 
-def node_ids(text):
+def node_ids(text: str) -> set[str]:
     """Every node id an ia.md defines: its `### ` headings and `- `id`` children."""
     section = nodes_of(text)
     return set(re.findall(r"^### (\S+)", section, re.MULTILINE)) | set(
@@ -289,7 +291,7 @@ def node_ids(text):
     )
 
 
-def split_template(text):
+def split_template(text: str) -> tuple[str, str]:
     """(preamble, shared tail) of an existing ia.md — everything but the nodes.
 
     The tail is the action vocabulary and the file map, carried over as they
@@ -305,13 +307,18 @@ def split_template(text):
     return head, rest[marker:]
 
 
-def first_child(section):
+def first_child(section: str) -> Optional[str]:
     """The first `group/child` node id the draft defines, for use as an example."""
     match = re.search(r"^- `([^`]+)`", section, re.MULTILINE)
     return match.group(1) if match else None
 
 
-def draft(template_text, user, groups, counts):
+def draft(
+    template_text: str,
+    user: str,
+    groups: list[dict[str, Any]],
+    counts: dict[str, Counter],
+) -> str:
     preamble, tail = split_template(template_text)
     section = nodes_section(groups, counts)
     # The committed preamble is about the schema and stays as written, except
@@ -327,7 +334,7 @@ def draft(template_text, user, groups, counts):
     return preamble + section + tail
 
 
-def main():
+def main() -> None:
     config = load_config()
     token = require_token(config)
     user = config.get("user", "")

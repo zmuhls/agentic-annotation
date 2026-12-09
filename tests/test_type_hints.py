@@ -10,11 +10,12 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 import appconfig  # noqa: E402
+import bootstrap_ia  # noqa: E402
 import build_ia  # noqa: E402
 import fetch_annotations  # noqa: E402
 
 # Add a script here once all its functions are hinted.
-HINTED = [appconfig, build_ia, fetch_annotations]
+HINTED = [appconfig, bootstrap_ia, build_ia, fetch_annotations]
 
 
 @pytest.mark.parametrize("module", HINTED, ids=lambda m: m.__name__)
